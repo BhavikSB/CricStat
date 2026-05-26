@@ -1,0 +1,25 @@
+# Compiled class file
+*.class
+
+# Eclipse / STS IDE files
+.metadata
+bin/
+tmp/
+*.tmp
+*.bak
+*.swp
+*~.nib
+local.properties
+.settings/
+.loadpath
+.recommenders
+.project
+.classpath
+
+# Maven
+target/
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar

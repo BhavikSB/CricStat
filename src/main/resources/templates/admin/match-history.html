@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Match History')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: sidebar(${activePage})}"></div>
+
+<div id="main-content">
+    <div th:replace="~{fragments/layout :: topbar('Match History')}"></div>
+
+    <div class="page-content">
+
+        <div class="page-header d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-800 mb-0">Match History</h4>
+                <p class="text-muted small mb-0">All scheduled, live, and completed matches.</p>
+            </div>
+            <a th:href="@{/matches/setup}" class="btn btn-success btn-sm fw-700 px-3">
+                <i class="bi bi-plus-circle me-1"></i> New Match
+            </a>
+        </div>
+
+        <!-- Tab Navigation -->
+        <ul class="nav nav-tabs mb-4" id="matchTabs">
+            <li class="nav-item">
+                <button class="nav-link active fw-700" data-bs-toggle="tab" data-bs-target="#all">
+                    All <span class="badge bg-secondary ms-1" th:text="${#lists.size(allMatches)}">0</span>
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link fw-700" data-bs-toggle="tab" data-bs-target="#live">
+                    <span class="text-danger">●</span> Live
+                    <span class="badge bg-danger ms-1" th:text="${#lists.size(liveMatches)}">0</span>
+                </button>
+            </li>
+            <li class="nav-item">
+                <button class="nav-link fw-700" data-bs-toggle="tab" data-bs-target="#completed">
+                    Completed
+                    <span class="badge bg-success ms-1" th:text="${#lists.size(completedMatches)}">0</span>
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+
+            <!-- All Matches Tab -->
+            <div class="tab-pane fade show active" id="all">
+                <div class="card">
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table cricstat-table mb-0">
+                                <thead>
+                                    <tr>
+                                        <th class="ps-3">#</th>
+                                        <th>Match</th>
+                                        <th>Venue</th>
+                                        <th>Date</th>
+                                        <th>Format</th>
+                                        <th>Status</th>
+                                        <th>Result</th>
+                                        <th class="pe-3">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:if="${#lists.isEmpty(allMatches)}">
+                                        <td colspan="8" class="text-center text-muted py-4">
+                                            No matches found. <a th:href="@{/matches/setup}">Create one!</a>
+                                        </td>
+                                    </tr>
+                                    <tr th:each="m, iStat : ${allMatches}">
+                                        <td class="ps-3 text-muted small" th:text="${iStat.count}">1</td>
+                                        <td>
+                                            <div class="fw-700">
+                                                <span th:text="${m.team1.teamName}">T1</span>
+                                                <span class="text-muted mx-1">vs</span>
+                                                <span th:text="${m.team2.teamName}">T2</span>
+                                            </div>
+                                            <div class="text-muted small"
+                                                 th:text="${m.team1.shortName + ' vs ' + m.team2.shortName}"></div>
+                                        </td>
+                                        <td class="text-muted small" th:text="${m.venue ?: '-'}">-</td>
+                                        <td class="text-muted small"
+                                            th:text="${m.matchDate != null ? #temporals.format(m.matchDate,'dd MMM yyyy') : '-'}">-</td>
+                                        <td>
+                                            <span class="badge bg-light text-dark"
+                                                  th:text="${m.totalOvers + ' ov'}">20 ov</span>
+                                        </td>
+                                        <td>
+                                            <span th:classappend="'badge-status-' + ${m.matchStatus}"
+                                                  class="badge"
+                                                  th:text="${m.matchStatus}">STATUS</span>
+                                        </td>
+                                        <td class="small text-muted" th:text="${m.resultSummary ?: '-'}">-</td>
+                                        <td class="pe-3">
+                                            <a th:if="${m.matchStatus.name() == 'LIVE'}"
+                                               th:href="@{/scorer/{id}(id=${m.id})}"
+                                               class="btn btn-warning btn-sm fw-700 me-1">
+                                                <i class="bi bi-broadcast"></i>
+                                            </a>
+                                            <a th:if="${m.matchStatus.name() == 'UPCOMING'}"
+                                               th:href="@{/matches/{id}/start(id=${m.id})}"
+                                               class="btn btn-success btn-sm fw-700 me-1">
+                                                <i class="bi bi-play-fill"></i>
+                                            </a>
+                                            <a th:href="@{/matches/{id}/summary(id=${m.id})}"
+                                               class="btn btn-outline-secondary btn-sm fw-700">
+                                                <i class="bi bi-file-text"></i>
+                                            </a>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Tab -->
+            <div class="tab-pane fade" id="live">
+                <div class="row g-4">
+                    <div th:if="${#lists.isEmpty(liveMatches)}" class="col-12">
+                        <div class="card"><div class="card-body text-center text-muted py-5">No live matches.</div></div>
+                    </div>
+                    <div class="col-md-6 col-xl-4" th:each="m : ${liveMatches}">
+                        <div class="card" style="border-left:4px solid #dc3545;">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="badge bg-danger">● LIVE</span>
+                                    <span class="text-muted small" th:text="${m.venue}"></span>
+                                </div>
+                                <h5 class="fw-800">
+                                    <span th:text="${m.team1.shortName}">T1</span>
+                                    <span class="text-muted mx-2 fw-400">vs</span>
+                                    <span th:text="${m.team2.shortName}">T2</span>
+                                </h5>
+                                <div class="text-muted small mb-3"
+                                     th:text="${m.totalOvers + '-over match'}"></div>
+                                <a th:href="@{/scorer/{id}(id=${m.id})}"
+                                   class="btn btn-warning fw-700 w-100">
+                                    <i class="bi bi-broadcast me-1"></i> Open Scorer
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Completed Tab -->
+            <div class="tab-pane fade" id="completed">
+                <div class="card">
+                    <div class="card-body p-0">
+                        <table class="table cricstat-table mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-3">Match</th>
+                                    <th>Venue</th>
+                                    <th>Date</th>
+                                    <th>Result</th>
+                                    <th class="pe-3">Scorecard</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:if="${#lists.isEmpty(completedMatches)}">
+                                    <td colspan="5" class="text-center py-4 text-muted">No completed matches yet.</td>
+                                </tr>
+                                <tr th:each="m : ${completedMatches}">
+                                    <td class="ps-3">
+                                        <div class="fw-700"
+                                             th:text="${m.team1.teamName + ' vs ' + m.team2.teamName}"></div>
+                                        <div th:if="${m.winnerTeam != null}"
+                                             class="small text-success fw-700"
+                                             th:text="'🏆 ' + ${m.winnerTeam.teamName}"></div>
+                                    </td>
+                                    <td class="text-muted small" th:text="${m.venue ?: '-'}">-</td>
+                                    <td class="text-muted small"
+                                        th:text="${m.matchDate != null ? #temporals.format(m.matchDate,'dd MMM yyyy') : '-'}">-</td>
+                                    <td class="small fw-700 text-success"
+                                        th:text="${m.resultSummary ?: '-'}">-</td>
+                                    <td class="pe-3">
+                                        <a th:href="@{/matches/{id}/summary(id=${m.id})}"
+                                           class="btn btn-outline-success btn-sm fw-700">
+                                            <i class="bi bi-file-earmark-text me-1"></i> View Summary
+                                        </a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- end tab content -->
+    </div>
+</div>
+
+</div><div th:replace="~{fragments/layout :: footer}"></div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

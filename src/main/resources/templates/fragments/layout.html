@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${title} + ' | CricStat Admin'">CricStat Admin</title>
+
+    <link rel="icon" th:href="@{/assets/img/favicon.png}" type="image/png"/>
+
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet"/>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet"/>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+
+    <style>
+        :root {
+            --cs-primary:   #1a7a4a;
+            --cs-secondary: #157a3c;
+            --cs-accent:    #f0b429;
+            --cs-dark:      #0d2318;
+            --cs-light:     #f6faf8;
+            --cs-sidebar-w: 280px;
+        }
+
+        * { font-family: 'Nunito', sans-serif; }
+
+        body { background: #f0f4f1; }
+
+        /* ---- Sidebar ---- */
+        #sidebar {
+            width: var(--cs-sidebar-w);
+            height: 100vh;
+            position: fixed;
+            top: 0; left: 0;
+            background: var(--cs-dark);
+            transition: all .3s;
+            z-index: 1000;
+            overflow-y: auto;
+        }
+
+        .sidebar-brand {
+            padding: 1.5rem 1.25rem;
+            border-bottom: 1px solid rgba(255,255,255,.1);
+        }
+
+        .sidebar-brand .logo-icon {
+            width: 42px; height: 42px;
+            background: var(--cs-primary);
+            border-radius: 10px;
+            display: inline-flex;
+            align-items: center; justify-content: center;
+            font-size: 1.4rem;
+        }
+
+        .sidebar-brand .brand-text {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -.5px;
+        }
+
+        .sidebar-brand .brand-sub {
+            font-size: .7rem;
+            color: rgba(255,255,255,.5);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .sidebar-nav { padding: 1rem 0; }
+
+        .sidebar-nav .nav-section {
+            padding: .4rem 1.25rem .2rem;
+            font-size: .65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.8px;
+            color: rgba(255,255,255,.3);
+        }
+
+        .sidebar-nav .nav-link {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+            padding: .65rem 1.25rem;
+            color: rgba(255,255,255,.65);
+            font-weight: 600;
+            font-size: .9rem;
+            border-left: 3px solid transparent;
+            transition: all .2s;
+        }
+
+        .sidebar-nav .nav-link i { font-size: 1.1rem; min-width: 22px; }
+
+        .sidebar-nav .nav-link:hover,
+        .sidebar-nav .nav-link.active {
+            color: #fff;
+            background: rgba(255,255,255,.06);
+            border-left-color: var(--cs-accent);
+        }
+
+        .sidebar-nav .nav-link .badge-live {
+            background: #dc3545;
+            color: #fff;
+            font-size: .6rem;
+            padding: .2rem .45rem;
+            border-radius: 20px;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%,100% { opacity: 1; }
+            50%      { opacity: .5; }
+        }
+
+        /* ---- Main content ---- */
+        #main-content {
+            margin-left: var(--cs-sidebar-w);
+            min-height: 100vh;
+            transition: all .3s;
+        }
+
+        /* ---- Topbar ---- */
+        .topbar {
+            background: #fff;
+            height: 65px;
+            border-bottom: 1px solid #e2e8e4;
+            padding: 0 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky; top: 0;
+            z-index: 900;
+            box-shadow: 0 1px 4px rgba(0,0,0,.06);
+        }
+
+        .page-content { padding: 1.75rem; }
+
+        /* ---- Stat Cards ---- */
+        .stat-card {
+            border: none;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,.07);
+            transition: transform .2s, box-shadow .2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0,0,0,.1);
+        }
+
+        .stat-card .stat-icon {
+            width: 52px; height: 52px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center; justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        /* ---- Score board (Live Scorer) ---- */
+        .scoreboard {
+            background: linear-gradient(135deg, var(--cs-dark) 0%, #1a4a30 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            color: #fff;
+        }
+
+        .score-main {
+            font-size: 3.5rem;
+            font-weight: 900;
+            line-height: 1;
+            letter-spacing: -2px;
+        }
+
+        .score-overs {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,.65);
+        }
+
+        /* ---- Scoring Buttons ---- */
+        .scoring-grid .btn-score {
+            font-size: 1.5rem;
+            font-weight: 800;
+            height: 72px;
+            border-radius: 14px;
+            transition: all .15s;
+        }
+
+        .scoring-grid .btn-score:active {
+            transform: scale(.94);
+        }
+
+        .btn-runs { background: var(--cs-primary); border-color: var(--cs-primary); color: #fff; }
+        .btn-runs:hover { background: var(--cs-secondary); border-color: var(--cs-secondary); color: #fff; }
+        .btn-boundary { background: #0d6efd; border-color: #0d6efd; color: #fff; }
+        .btn-boundary:hover { background: #0b5ed7; border-color: #0b5ed7; color: #fff; }
+        .btn-six { background: var(--cs-accent); border-color: var(--cs-accent); color: #000; }
+        .btn-six:hover { background: #d4991e; border-color: #d4991e; color: #000; }
+        .btn-wicket { background: #dc3545; border-color: #dc3545; color: #fff; }
+        .btn-wicket:hover { background: #bb2d3b; border-color: #bb2d3b; color: #fff; }
+        .btn-extra { background: #6c757d; border-color: #6c757d; color: #fff; }
+        .btn-extra:hover { background: #5c636a; border-color: #5c636a; color: #fff; }
+
+        /* ---- Recent Balls ---- */
+        .ball-timeline { display: flex; gap: .5rem; flex-wrap: wrap; }
+        .ball-chip {
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 700; font-size: .85rem;
+            border: 2px solid;
+        }
+
+        .ball-chip.dot-0   { background: #f0f4f1; border-color: #ccc;    color: #555; }
+        .ball-chip.dot-run { background: #d1f5e0; border-color: #1a7a4a; color: #1a7a4a; }
+        .ball-chip.dot-4   { background: #dbeafe; border-color: #0d6efd; color: #0d6efd; }
+        .ball-chip.dot-6   { background: #fef9c3; border-color: #ca8a04; color: #ca8a04; }
+        .ball-chip.dot-W   { background: #fee2e2; border-color: #dc3545; color: #dc3545; }
+        .ball-chip.dot-ext { background: #f3e8ff; border-color: #7c3aed; color: #7c3aed; }
+
+        /* ---- Tables ---- */
+        .cricstat-table thead { background: var(--cs-dark); color: #fff; }
+        .cricstat-table thead th { font-weight: 700; border: none; }
+
+        /* ---- Badges ---- */
+        .badge-status-LIVE      { background: #dc3545; }
+        .badge-status-UPCOMING  { background: #0d6efd; }
+        .badge-status-COMPLETED { background: #198754; }
+
+        /* ---- Misc ---- */
+        .page-header {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #e2e8e4;
+        }
+
+        .card { border: none; border-radius: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.07); }
+
+        @media (max-width: 768px) {
+            #sidebar { transform: translateX(-100%); }
+            #sidebar.show { transform: translateX(0); }
+            #main-content { margin-left: 0; }
+			.admin-footer {
+				display: flex;
+				align-items: center;
+				justify-content: center !important;	
+			}
+        }
+		
+		/* ---- Footer ---- */
+		        .admin-footer {
+		            background: #fff;
+		            border-top: 1px solid #e2e8e4;
+		            padding: 1.25rem 1.5rem;
+		            margin-top: 2rem;
+		            display: flex;
+		            align-items: center;
+		            justify-content: right;
+		            font-size: 0.85rem;
+		            color: #6c757d;
+		            box-shadow: 0 -1px 4px rgba(0,0,0,.02);
+		        }
+
+		        .admin-footer .creator-name {
+		            font-weight: 800;
+		            color: var(--cs-primary);
+		        }
+
+		        .admin-footer .heart-icon {
+		            color: #dc3545;
+		            display: inline-block;
+		        }
+    </style>
+</head>
+
+<nav id="sidebar" th:fragment="sidebar(activePage)">
+    <div class="sidebar-brand d-flex align-items-center gap-2">
+        <div class="logo-icon">🏏</div>
+        <div>
+            <div class="brand-text">CricStat</div>
+            <div class="brand-sub">Admin Panel</div>
+        </div>
+    </div>
+
+    <ul class="sidebar-nav list-unstyled mt-2">
+        <li class="nav-section">Main</li>
+        <li>
+            <a th:href="@{/dashboard}"
+               th:classappend="${activePage == 'dashboard'} ? 'active' : ''"
+               class="nav-link">
+                <i class="bi bi-speedometer2"></i> Dashboard
+            </a>
+        </li>
+
+        <li class="nav-section mt-2">Match Centre</li>
+        <li>
+            <a th:href="@{/matches/setup}"
+               th:classappend="${activePage == 'setup'} ? 'active' : ''"
+               class="nav-link">
+                <i class="bi bi-plus-circle"></i> New Match
+            </a>
+        </li>
+        <li>
+            <a th:href="@{/matches}"
+               th:classappend="${activePage == 'matches'} ? 'active' : ''"
+               class="nav-link">
+                <i class="bi bi-list-check"></i> All Matches
+            </a>
+        </li>
+
+        <li class="nav-section mt-2">People</li>
+        <li>
+            <a th:href="@{/players}"
+               th:classappend="${activePage == 'players'} ? 'active' : ''"
+               class="nav-link">
+                <i class="bi bi-person-badge"></i> Players
+            </a>
+        </li>
+        <li>
+            <a th:href="@{/teams}"
+                           th:classappend="${activePage == 'teams'} ? 'active' : ''"
+                           class="nav-link">
+                <i class="bi bi-shield-shaded"></i> Teams
+            </a>
+        </li>
+    </ul>
+
+    <div class="px-3 mt-auto pb-4" style="position:absolute;bottom:0;width:100%;">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                <i class="bi bi-box-arrow-left me-1"></i> Logout
+            </button>
+        </form>
+    </div>
+</nav>
+
+<header class="topbar" th:fragment="topbar(pageTitle)">
+    <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-sm d-md-none" id="sidebarToggle">
+            <i class="bi bi-list fs-4"></i>
+        </button>
+        <h5 class="mb-0 fw-700" th:text="${pageTitle}">Dashboard</h5>
+    </div>
+    <div class="d-flex align-items-center gap-3">
+        <div class="text-secondary fw-700 small" id="clock" style="min-width: 80px;"></div>
+        <div class="d-flex align-items-center gap-2">
+            <div class="rounded-circle border border-2 border-success text-success d-flex align-items-center justify-content-center"
+                 style="width:36px;height:36px;">
+                <i class="bi bi-person-fill fs-5"></i>
+            </div>
+            <span class="fw-700 small d-none d-md-block">Admin</span>
+        </div>
+    </div>
+</header>
+
+<footer class="admin-footer" th:fragment="footer">
+    <div>
+        &copy; <script>document.write(new Date().getFullYear())</script> CricStat Admin | 
+    </div>
+    <div>
+        &nbsp;Crafted with <i class="bi bi-heart-fill heart-icon"></i> by <span class="creator-name">Bhavik</span>
+    </div>
+</footer>
+
+<div th:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Live clock
+        const clockEl = document.getElementById('clock');
+        if (clockEl) {
+            const updateTime = () => {
+                clockEl.textContent = new Date().toLocaleTimeString('en-IN', {hour12: true});
+            };
+            
+            updateTime(); // Call immediately on page load
+            setInterval(updateTime, 1000); // Then update every second
+        }
+        // Mobile sidebar toggle
+        const toggler = document.getElementById('sidebarToggle');
+        if (toggler) {
+            toggler.addEventListener('click', () =>
+                document.getElementById('sidebar').classList.toggle('show'));
+        }
+    </script>
+</div>
+</html>

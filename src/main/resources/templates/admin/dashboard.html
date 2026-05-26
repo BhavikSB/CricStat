@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: sidebar(${activePage})}"></div>
+
+<div id="main-content">
+    <div th:replace="~{fragments/layout :: topbar('Dashboard')}"></div>
+
+    <div class="page-content">
+
+        <!-- Page Header -->
+        <div class="page-header d-flex justify-content-between align-items-center">
+            <div>
+                <h4 class="fw-800 mb-0">Welcome back, <span sec:authentication="name" class="text-success">Admin</span> 👋</h4>
+                <p class="text-muted mb-0 small">Here's what's happening in CricStat today.</p>
+            </div>
+            <a th:href="@{/matches/setup}" class="btn btn-success btn-sm px-3 fw-700">
+                <i class="bi bi-plus-circle me-1"></i> New Match
+            </a>
+        </div>
+
+        <!-- Flash Messages -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
+            <i class="bi bi-check-circle me-1"></i>
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- ===== Stat Cards Row ===== -->
+        <div class="row g-4 mb-4">
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card card bg-white">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small fw-700 text-uppercase mb-1">Total Matches</div>
+                            <div class="stat-value text-dark" th:text="${stats.totalMatches}">0</div>
+                        </div>
+                        <div class="stat-icon" style="background:#d1fae5;">
+                            <span style="font-size:1.6rem;">🏏</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card card bg-white">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small fw-700 text-uppercase mb-1">Live Matches</div>
+                            <div class="stat-value text-danger" th:text="${stats.liveMatches}">0</div>
+                        </div>
+                        <div class="stat-icon" style="background:#fee2e2;">
+                            <span style="font-size:1.6rem;">🔴</span>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <span class="badge bg-danger" th:if="${stats.liveMatches > 0}">
+                            <span class="me-1">●</span> LIVE NOW
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card card bg-white">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small fw-700 text-uppercase mb-1">Total Teams</div>
+                            <div class="stat-value text-primary" th:text="${totalTeams}">0</div>
+                        </div>
+                        <div class="stat-icon" style="background:#dbeafe;">
+                            <span style="font-size:1.6rem;">🛡️</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="stat-card card bg-white">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="text-muted small fw-700 text-uppercase mb-1">Total Players</div>
+                            <div class="stat-value text-warning" th:text="${totalPlayers}">0</div>
+                        </div>
+                        <div class="stat-icon" style="background:#fef9c3;">
+                            <span style="font-size:1.6rem;">🧑‍🤝‍🧑</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4">
+            <!-- ===== Live Matches ===== -->
+            <div class="col-12 col-xl-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h6 class="mb-0 fw-800">
+                            <span class="badge bg-danger me-2" style="font-size:.6rem;">● LIVE</span>
+                            Live Matches
+                        </h6>
+                    </div>
+                    <div class="card-body pt-0">
+                        <div th:if="${#lists.isEmpty(liveMatches)}" class="text-center text-muted py-4">
+                            <span style="font-size:2.5rem;">🏏</span>
+                            <p class="mt-2 mb-0">No live matches right now.</p>
+                        </div>
+                        <div th:each="m : ${liveMatches}" class="live-match-card p-3 rounded-3 mb-3"
+                             style="background:linear-gradient(135deg,#0d2318,#1a4a30);color:#fff;">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-danger" style="font-size:.65rem;">● LIVE</span>
+                                <span class="small opacity-75" th:text="${m.venue}"></span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div class="fw-800 fs-5" th:text="${m.team1.shortName}">T1</div>
+                                <div class="text-center">
+                                    <span class="badge bg-warning text-dark px-3 py-2" style="font-size:.8rem;">vs</span>
+                                </div>
+                                <div class="fw-800 fs-5" th:text="${m.team2.shortName}">T2</div>
+                            </div>
+                            <div class="mt-3 text-center">
+                                <a th:href="@{/scorer/{id}(id=${m.id})}"
+                                   class="btn btn-warning btn-sm fw-700 px-4">
+                                    <i class="bi bi-broadcast me-1"></i> Open Scorer
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== Recent Results ===== -->
+            <div class="col-12 col-xl-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white border-0 py-3 d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0 fw-800">Recent Results</h6>
+                        <a th:href="@{/matches}" class="small text-success fw-700">View All</a>
+                    </div>
+                    <div class="card-body pt-0">
+                        <div th:if="${#lists.isEmpty(recentMatches)}" class="text-center text-muted py-4">
+                            <p class="mb-0">No completed matches yet.</p>
+                        </div>
+                        <div th:each="m : ${recentMatches}" class="border-bottom pb-3 mb-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-700" th:text="${m.team1.shortName + ' vs ' + m.team2.shortName}"></div>
+                                    <div class="text-muted small" th:text="${m.venue}"></div>
+                                </div>
+                                <span class="badge bg-success small">Completed</span>
+                            </div>
+                            <div class="text-muted small mt-1" th:if="${m.resultSummary}"
+                                 th:text="${m.resultSummary}"></div>
+                            <a th:href="@{/matches/{id}/summary(id=${m.id})}"
+                               class="btn btn-outline-secondary btn-sm mt-2 py-0 px-2"
+                               style="font-size:.75rem;">Scorecard</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- end page-content -->
+	
+</div><!-- end main-content -->
+
+</div><div th:replace="~{fragments/layout :: footer}"></div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+</body>
+</html>

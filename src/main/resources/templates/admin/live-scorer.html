@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Live Scorer')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: sidebar(${activePage})}"></div>
+
+<div id="main-content">
+    <div th:replace="~{fragments/layout :: topbar('Live Scorer')}"></div>
+
+    <div class="page-content">
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-800 mb-0">
+                    <span th:text="${match.team1.shortName}">T1</span>
+                    <span class="text-muted mx-2">vs</span>
+                    <span th:text="${match.team2.shortName}">T2</span>
+                    <span class="badge bg-danger ms-2" style="font-size:.65rem;vertical-align:middle;">● LIVE</span>
+                </h4>
+                <p class="text-muted small mb-0">
+                    <i class="bi bi-geo-alt me-1"></i>
+                    <span th:text="${match.venue ?: 'Venue TBD'}"></span>
+                    &nbsp;|&nbsp;
+                    <span th:text="${match.totalOvers + '-over match'}"></span>
+                </p>
+            </div>
+            <a th:href="@{/matches}" class="btn btn-outline-secondary btn-sm fw-700">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+        </div>
+
+        <div id="meta"
+             th:data-match-id="${match.id}"
+             th:data-innings-id="${currentInnings?.id}"
+             th:data-innings-num="${currentInnings?.inningsNumber}"
+             th:data-total-overs="${match.totalOvers}"
+             th:data-target="${#lists.size(inningsList) == 2 ? inningsList[0].totalRuns + 1 : 0}">
+        </div>
+
+        <div class="row g-4">
+
+            <div class="col-12 col-xl-5">
+
+                <div class="scoreboard mb-4" id="scoreboard">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <div class="text-white opacity-75 small fw-700 text-uppercase"
+                                 id="battingTeamName"
+                                 th:text="${currentInnings?.battingTeam?.teamName ?: 'Team'}">Team</div>
+                            <div class="score-main" id="scoreDisplay"
+                                 th:text="${currentInnings?.scoreDisplay ?: '0/0'}">0/0</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="text-white opacity-75 small">Overs</div>
+                            <div class="text-white fw-800 fs-4" id="oversDisplay"
+                                 th:text="${currentInnings?.oversDisplay ?: '0.0'}">0.0</div>
+                            <div class="text-white opacity-60 small"
+                                 th:text="'/ ' + ${match.totalOvers}">/ 20</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-3 mt-2">
+                        <div class="text-center">
+                            <div class="text-white opacity-60 small">CRR</div>
+                            <div class="text-white fw-700" id="crrDisplay">0.00</div>
+                        </div>
+                        <div class="text-center" th:if="${#lists.size(inningsList) == 2}">
+                            <div class="text-white opacity-60 small">Target</div>
+                            <div class="text-warning fw-700" id="targetDisplay"
+                                 th:text="${inningsList[0].totalRuns + 1}">0</div>
+                        </div>
+                        <div class="text-center" th:if="${#lists.size(inningsList) == 2}">
+                            <div class="text-white opacity-60 small">Req</div>
+                            <div class="text-warning fw-700" id="reqDisplay">--</div>
+                        </div>
+                        <div class="ms-auto text-center">
+                            <div class="text-white opacity-60 small">Innings</div>
+                            <div class="text-white fw-700" th:text="${currentInnings?.inningsNumber ?: 1}">1</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mb-4">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h6 class="mb-0 fw-800">
+                            <i class="bi bi-clock-history me-1 text-success"></i>
+                            Recent Deliveries
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        <div class="ball-timeline" id="ballTimeline">
+                            <span class="text-muted small">No balls bowled yet in this over.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" th:if="${#lists.size(inningsList) >= 1}">
+                    <div class="card-header bg-white border-0 py-3">
+                        <h6 class="mb-0 fw-800">Innings Summary</h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm mb-0">
+                            <thead style="background:#f6faf8;">
+                                <tr>
+                                    <th class="ps-3">Team</th>
+                                    <th>Score</th>
+                                    <th>Overs</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="inn : ${inningsList}">
+                                    <td class="ps-3 fw-700"
+                                        th:text="${inn.battingTeam.shortName}">T</td>
+                                    <td class="fw-700 text-success"
+                                        th:text="${inn.scoreDisplay}">0/0</td>
+                                    <td th:text="${inn.oversDisplay}">0.0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="col-12 col-xl-7">
+                <div class="card">
+                    <div class="card-header bg-white border-0 pt-4 pb-2">
+                        <h6 class="fw-800 mb-0">
+                            <i class="bi bi-controller me-1 text-success"></i>
+                            Scoring Pad
+                        </h6>
+                    </div>
+                    <div class="card-body">
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-6">
+                                <label class="form-label fw-700 small">
+                                    <i class="bi bi-person-fill text-success me-1"></i>
+                                    Striker (Batsman)
+                                </label>
+                                <select class="form-select form-select-sm" id="batsmanSelect">
+                                    <option value="">-- Select Batsman --</option>
+                                    <option th:each="p : ${batsmen}"
+                                            th:value="${p.id}"
+                                            th:text="${p.name + ' (' + p.playerType + ')'}">
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-700 small">
+                                    <i class="bi bi-person-fill text-primary me-1"></i>
+                                    Bowler
+                                </label>
+                                <select class="form-select form-select-sm" id="bowlerSelect">
+                                    <option value="">-- Select Bowler --</option>
+                                    <option th:each="p : ${bowlers}"
+                                            th:value="${p.id}"
+                                            th:text="${p.name}">
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="scoring-grid">
+                            <div class="row g-2 mb-2">
+                                <div class="col-4 col-md-2">
+                                    <button class="btn btn-score btn-runs w-100"
+                                            onclick="recordBall(0)" title="Dot Ball">
+                                        •
+                                    </button>
+                                </div>
+                                <div class="col-4 col-md-2">
+                                    <button class="btn btn-score btn-runs w-100"
+                                            onclick="recordBall(1)">1</button>
+                                </div>
+                                <div class="col-4 col-md-2">
+                                    <button class="btn btn-score btn-runs w-100"
+                                            onclick="recordBall(2)">2</button>
+                                </div>
+                                <div class="col-4 col-md-2">
+                                    <button class="btn btn-score btn-runs w-100"
+                                            onclick="recordBall(3)">3</button>
+                                </div>
+                                <div class="col-4 col-md-2">
+                                    <button class="btn btn-score btn-boundary w-100"
+                                            onclick="recordBall(4)" title="Four!">4</button>
+                                </div>
+                                <div class="col-4 col-md-2">
+                                    <button class="btn btn-score btn-six w-100"
+                                            onclick="recordBall(6)" title="Six!">6</button>
+                                </div>
+                            </div>
+
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <button class="btn btn-score btn-wicket w-100 d-flex align-items-center justify-content-center gap-2"
+                                            onclick="openWicketModal()" title="Wicket">
+                                        <span>🏏</span> OUT
+                                    </button>
+                                </div>
+                                <div class="col-6">
+                                    <button class="btn btn-score btn-extra w-100 d-flex align-items-center justify-content-center gap-2"
+                                            onclick="openExtraModal()" title="Extra">
+                                        <i class="bi bi-exclamation-circle"></i> EXTRA
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="statusMsg" class="mt-3 text-center fw-700 text-success d-none"></div>
+
+                        <div id="loadingOverlay" class="d-none text-center mt-3">
+                            <div class="spinner-border spinner-border-sm text-success me-2"></div>
+                            <span class="text-muted small">Saving...</span>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div></div></div><div class="modal fade" id="wicketModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4">
+            <div class="modal-header border-0" style="background:#dc3545;color:#fff;border-radius:1rem 1rem 0 0;">
+                <h5 class="modal-title fw-800">🏏 Wicket!</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-700">Dismissed Player</label>
+                    <select class="form-select" id="dismissedPlayer">
+                        <option value="">-- Select Dismissed Player --</option>
+                        <option th:each="p : ${batsmen}"
+                                th:value="${p.id}"
+                                th:text="${p.name}">
+                        </option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-700">Dismissal Type</label>
+                    <div class="row g-2" id="wicketTypeGrid">
+                        <div th:each="wt : ${ {'BOWLED','CAUGHT','LBW','RUN_OUT','STUMPED','HIT_WICKET'} }"
+                             class="col-4">
+                            <button type="button"
+                                    th:text="${wt}"
+                                    th:data-type="${wt}"
+                                    class="btn btn-outline-danger btn-sm w-100 fw-700 wicket-type-btn"
+                                    onclick="selectWicketType(this)">
+                            </button>
+                        </div>
+                    </div>
+                    <input type="hidden" id="selectedWicketType" value=""/>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-700">Runs off the dismissal ball</label>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-outline-secondary btn-sm runs-btn active fw-700" data-runs="0">0</button>
+                        <button class="btn btn-outline-secondary btn-sm runs-btn fw-700" data-runs="1">1</button>
+                        <button class="btn btn-outline-secondary btn-sm runs-btn fw-700" data-runs="2">2</button>
+                        <button class="btn btn-outline-secondary btn-sm runs-btn fw-700" data-runs="3">3</button>
+                    </div>
+                    <input type="hidden" id="wicketRunsScored" value="0"/>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary fw-700" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger fw-800 px-4" onclick="confirmWicket()">
+                    Confirm Wicket
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="extraModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4">
+            <div class="modal-header border-0" style="background:#6c757d;color:#fff;border-radius:1rem 1rem 0 0;">
+                <h5 class="modal-title fw-800">Extra Delivery</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label fw-700">Extra Type</label>
+                    <div class="row g-2">
+                        <div th:each="et : ${ {'WIDE','NO_BALL','BYE','LEG_BYE'} }" class="col-6">
+                            <button type="button"
+                                    th:text="${et.replace('_',' ')}"
+                                    th:data-type="${et}"
+                                    class="btn btn-outline-secondary btn-sm w-100 fw-700 extra-type-btn"
+                                    onclick="selectExtraType(this)">
+                            </button>
+                        </div>
+                    </div>
+                    <input type="hidden" id="selectedExtraType" value=""/>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-700">Extra Runs</label>
+                    <div class="d-flex gap-2 flex-wrap" id="extraRunsGrid">
+                        <button class="btn btn-outline-secondary btn-sm extra-runs-btn active fw-700" data-runs="1">1</button>
+                        <button class="btn btn-outline-secondary btn-sm extra-runs-btn fw-700" data-runs="2">2</button>
+                        <button class="btn btn-outline-secondary btn-sm extra-runs-btn fw-700" data-runs="3">3</button>
+                        <button class="btn btn-outline-secondary btn-sm extra-runs-btn fw-700" data-runs="4">4</button>
+                        <button class="btn btn-outline-secondary btn-sm extra-runs-btn fw-700" data-runs="5">5</button>
+                    </div>
+                    <input type="hidden" id="selectedExtraRuns" value="1"/>
+                </div>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary fw-700" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary fw-800 px-4" onclick="confirmExtra()">
+                    Record Extra
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="matchCompleteModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 text-center">
+            <div class="modal-body py-5">
+                <div style="font-size:4rem;">🏆</div>
+                <h3 class="fw-900 mt-3">Match Complete!</h3>
+                <p class="text-muted" id="matchResultText"></p>
+                <a th:href="@{/matches}" class="btn btn-success fw-700 px-4">
+                    View All Matches
+                </a>
+                &nbsp;
+                <a id="summaryLink" href="#" class="btn btn-outline-success fw-700 px-4">
+                    View Scorecard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="customAlertModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content rounded-4 text-center">
+            <div class="modal-body py-4">
+                <div id="customAlertIcon" style="font-size:3rem; margin-bottom:1rem;">⚠️</div>
+                <h5 class="fw-800" id="customAlertTitle">Alert</h5>
+                <p class="text-muted mb-4" id="customAlertMessage"></p>
+                <button type="button" class="btn btn-success fw-700 px-4 w-100" id="customAlertOkBtn" data-bs-dismiss="modal">
+                    OK
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div><div th:replace="~{fragments/layout :: footer}"></div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+
+<script th:inline="javascript">
+    const META = document.getElementById('meta');
+    const matchId    = META.dataset.matchId;
+    let   inningsId  = META.dataset.inningsId;
+    const totalOvers = parseInt(META.dataset.totalOvers);
+    const target     = parseInt(META.dataset.target) || 0;
+
+    const wicketModal   = new bootstrap.Modal(document.getElementById('wicketModal'));
+    const extraModal    = new bootstrap.Modal(document.getElementById('extraModal'));
+    const completeModal = new bootstrap.Modal(document.getElementById('matchCompleteModal'));
+	
+	// ADD THIS NEW BLOCK:
+	    const customAlertModal = new bootstrap.Modal(document.getElementById('customAlertModal'));
+	    let alertCallback = null;
+		
+		function showAlert(message, title = 'Alert', icon = '⚠️', callback = null) {
+		        document.getElementById('customAlertMessage').textContent = message;
+		        document.getElementById('customAlertTitle').textContent = title;
+		        document.getElementById('customAlertIcon').textContent = icon;
+		        alertCallback = callback;
+		        customAlertModal.show();
+		    }
+
+		    document.getElementById('customAlertModal').addEventListener('hidden.bs.modal', function () {
+		        if (alertCallback) {
+		            alertCallback();
+		            alertCallback = null; // Reset
+		        }
+		    });
+
+    // ----------------------------------------------------------------
+    // Core: record a ball via AJAX
+    // ----------------------------------------------------------------
+    async function recordBall(runs, extra = null) {
+        const batsmanId = document.getElementById('batsmanSelect').value;
+        const bowlerId  = document.getElementById('bowlerSelect').value;
+
+        if (!batsmanId || !bowlerId) {
+            showStatus('⚠️ Please select both Batsman and Bowler first.', 'warning');
+            return;
+        }
+
+        setLoading(true);
+
+        const payload = {
+            inningsId:   parseInt(inningsId),
+            batsmanId:   parseInt(batsmanId),
+            bowlerId:    parseInt(bowlerId),
+            runsScored:  extra ? 0 : runs,
+            extraRuns:   extra ? extra.runs : 0,
+            isWicket:    false,
+            extraType:   extra ? extra.type : null,
+            wicketType:  null,
+            dismissedPlayerId: null
+        };
+
+        await postBall(payload);
+    }
+
+    // ----------------------------------------------------------------
+    // Wicket handling
+    // ----------------------------------------------------------------
+    function openWicketModal() {
+        document.getElementById('selectedWicketType').value = '';
+        document.querySelectorAll('.wicket-type-btn').forEach(b => b.classList.remove('btn-danger'));
+        document.querySelectorAll('.wicket-type-btn').forEach(b => b.classList.add('btn-outline-danger'));
+        document.getElementById('wicketRunsScored').value = '0';
+        document.querySelectorAll('.runs-btn').forEach((b,i) => b.classList.toggle('active', i === 0));
+        wicketModal.show();
+    }
+
+    function selectWicketType(btn) {
+        document.querySelectorAll('.wicket-type-btn').forEach(b => {
+            b.classList.remove('btn-danger');
+            b.classList.add('btn-outline-danger');
+        });
+        btn.classList.add('btn-danger');
+        btn.classList.remove('btn-outline-danger');
+        document.getElementById('selectedWicketType').value = btn.dataset.type;
+    }
+
+    document.querySelectorAll('.runs-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.runs-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('wicketRunsScored').value = btn.dataset.runs;
+        });
+    });
+
+    async function confirmWicket() {
+        const dismissed = document.getElementById('dismissedPlayer').value;
+        const wType     = document.getElementById('selectedWicketType').value;
+        const runs      = parseInt(document.getElementById('wicketRunsScored').value || 0);
+
+        const batsmanId = document.getElementById('batsmanSelect').value;
+        const bowlerId  = document.getElementById('bowlerSelect').value;
+        if (!batsmanId || !bowlerId) {
+            showStatus('⚠️ Select Batsman & Bowler first.', 'warning');
+            return;
+        }
+
+        wicketModal.hide();
+        setLoading(true);
+
+        const payload = {
+            inningsId:         parseInt(inningsId),
+            batsmanId:         parseInt(batsmanId),
+            bowlerId:          parseInt(bowlerId),
+            runsScored:        runs,
+            extraRuns:         0,
+            isWicket:          true,
+            extraType:         null,
+            wicketType:        wType || null,
+            dismissedPlayerId: dismissed ? parseInt(dismissed) : null
+        };
+
+        await postBall(payload);
+    }
+
+    // ----------------------------------------------------------------
+    // Extra handling
+    // ----------------------------------------------------------------
+    function openExtraModal() {
+        document.getElementById('selectedExtraType').value = '';
+        document.querySelectorAll('.extra-type-btn').forEach(b => {
+            b.classList.remove('btn-secondary');
+            b.classList.add('btn-outline-secondary');
+        });
+        extraModal.show();
+    }
+
+    function selectExtraType(btn) {
+        document.querySelectorAll('.extra-type-btn').forEach(b => {
+            b.classList.remove('btn-secondary');
+            b.classList.add('btn-outline-secondary');
+        });
+        btn.classList.add('btn-secondary');
+        btn.classList.remove('btn-outline-secondary');
+        document.getElementById('selectedExtraType').value = btn.dataset.type;
+    }
+
+    document.querySelectorAll('.extra-runs-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.extra-runs-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('selectedExtraRuns').value = btn.dataset.runs;
+        });
+    });
+
+    async function confirmExtra() {
+        const type = document.getElementById('selectedExtraType').value;
+        const runs = parseInt(document.getElementById('selectedExtraRuns').value || 1);
+		if (!type) {
+		            showAlert('Please select an extra type.', 'Missing Info', '⚠️');
+		            return;
+		        }
+        extraModal.hide();
+        await recordBall(0, { type, runs });
+    }
+
+    // ----------------------------------------------------------------
+    // POST to backend
+    // ----------------------------------------------------------------
+	// ----------------------------------------------------------------
+	    // POST to backend
+	    // ----------------------------------------------------------------
+	    async function postBall(payload) {
+	        try {
+	            const res  = await fetch('/api/scoring/ball', {
+	                method: 'POST',
+	                headers: { 'Content-Type': 'application/json' },
+	                body: JSON.stringify(payload)
+	            });
+	            const data = await res.json();
+
+	            if (data.success === false) {
+	                showStatus('❌ ' + data.message, 'danger');
+	                return;
+	            }
+
+	            updateScoreboard(data);
+	            updateBallTimeline(data.recentBalls);
+
+	            // AUTO-SWITCH AND AUTO-WIN LOGIC
+	            if (data.matchComplete) {
+	                document.getElementById('matchResultText').textContent = data.resultSummary;
+	                document.getElementById('summaryLink').href = '/matches/' + matchId + '/summary';
+	                completeModal.show();
+				} else if (data.inningsComplete && data.nextInningsId) {
+				                inningsId = data.nextInningsId;
+				                META.dataset.inningsId = inningsId;
+				                
+				                // Show blocking custom modal, then reload on close
+				                showAlert(data.message, 'Innings Complete!', '✅', () => {
+				                    location.reload();
+				                });
+				            }
+	        } catch (err) {
+	            showStatus('❌ Network error: ' + err.message, 'danger');
+	        } finally {
+	            setLoading(false);
+	        }
+	    }
+
+    // ----------------------------------------------------------------
+    // Update UI
+    // ----------------------------------------------------------------
+    function updateScoreboard(data) {
+        document.getElementById('scoreDisplay').textContent = data.scoreDisplay;
+        document.getElementById('oversDisplay').textContent = data.oversDisplay;
+        document.getElementById('crrDisplay').textContent   = data.runRate?.toFixed(2) ?? '0.00';
+
+        if (target > 0) {
+            const req = target - data.totalRuns;
+            document.getElementById('reqDisplay').textContent = req > 0 ? req : '0';
+        }
+    }
+
+    function updateBallTimeline(balls) {
+        if (!balls || !balls.length) return;
+        const tl = document.getElementById('ballTimeline');
+        tl.innerHTML = '';
+
+        balls.forEach(sym => {
+            const chip = document.createElement('div');
+            chip.className = 'ball-chip ' + getBallClass(sym);
+            chip.textContent = sym === '0' ? '•' : sym;
+            tl.appendChild(chip);
+        });
+    }
+
+    function getBallClass(sym) {
+        if (sym === 'W')                    return 'dot-W';
+        if (sym === '4')                    return 'dot-4';
+        if (sym === '6')                    return 'dot-6';
+        if (sym === '0' || sym === '•')     return 'dot-0';
+        if (['Wd','Nb','B','Lb'].includes(sym)) return 'dot-ext';
+        return 'dot-run';
+    }
+
+    function showStatus(msg, type = 'success') {
+        const el = document.getElementById('statusMsg');
+        el.textContent = msg;
+        el.className   = 'mt-3 text-center fw-700 text-' + type;
+        el.classList.remove('d-none');
+        setTimeout(() => el.classList.add('d-none'), 3000);
+    }
+
+    function setLoading(on) {
+        document.getElementById('loadingOverlay').classList.toggle('d-none', !on);
+        document.querySelectorAll('.btn-score').forEach(b => b.disabled = on);
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('New Match Setup')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: sidebar(${activePage})}"></div>
+
+<div id="main-content">
+    <div th:replace="~{fragments/layout :: topbar('New Match Setup')}"></div>
+
+    <div class="page-content">
+        <div class="page-header">
+            <h4 class="fw-800 mb-0">🏟️ New Match Setup</h4>
+            <p class="text-muted small mb-0">Configure the match details, toss result, and team selection.</p>
+        </div>
+
+        <!-- Error -->
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show rounded-3">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-9 col-xl-7">
+                <form th:action="@{/matches/create}" method="post" id="matchSetupForm">
+
+                    <!-- Step 1: Team Selection -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-white border-0 pt-4 pb-2">
+                            <h6 class="fw-800 mb-0">
+                                <span class="badge bg-success me-2">1</span> Team Selection
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-700">Team 1 <span class="text-danger">*</span></label>
+                                    <select name="team1Id" class="form-select" required id="team1Select">
+                                        <option value="">-- Select Team 1 --</option>
+                                        <option th:each="t : ${teams}"
+                                                th:value="${t.id}"
+                                                th:text="${t.teamName + ' (' + t.shortName + ')'}">
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-700">Team 2 <span class="text-danger">*</span></label>
+                                    <select name="team2Id" class="form-select" required id="team2Select">
+                                        <option value="">-- Select Team 2 --</option>
+                                        <option th:each="t : ${teams}"
+                                                th:value="${t.id}"
+                                                th:text="${t.teamName + ' (' + t.shortName + ')'}">
+                                        </option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Toss -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-white border-0 pt-4 pb-2">
+                            <h6 class="fw-800 mb-0">
+                                <span class="badge bg-success me-2">2</span> Toss Details
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-700">Toss Won By <span class="text-danger">*</span></label>
+									<select name="tossWinnerId" class="form-select" required id="tossWinnerSelect">
+									    <option value="">-- Select Toss Winner --</option>
+									    <!-- Options will be populated dynamically by JavaScript -->
+									</select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-700">Elected To <span class="text-danger">*</span></label>
+                                    <div class="d-flex gap-3 pt-2">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio"
+                                                   name="tossDecision" value="BAT" id="decBat" required>
+                                            <label class="form-check-label fw-700 text-success" for="decBat">
+                                                🏏 BAT
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio"
+                                                   name="tossDecision" value="BOWL" id="decBowl">
+                                            <label class="form-check-label fw-700 text-primary" for="decBowl">
+                                                🎳 BOWL
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Match Details -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-white border-0 pt-4 pb-2">
+                            <h6 class="fw-800 mb-0">
+                                <span class="badge bg-success me-2">3</span> Match Details
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label fw-700">Total Overs <span class="text-danger">*</span></label>
+                                    <input type="number" name="totalOvers" class="form-control"
+                                           value="20" min="1" max="50" required/>
+                                    <div class="form-text">T20=20, ODI=50, Custom=any</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-700">Venue</label>
+                                    <input type="text" name="venue" class="form-control"
+                                           placeholder="e.g. Wankhede Stadium, Mumbai"/>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-700">Match Date</label>
+                                    <input type="date" name="matchDate" class="form-control"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Format Buttons -->
+<div class="card mb-4">
+    <div class="card-body">
+        <p class="fw-700 mb-2">Quick Format:</p>
+        <div class="row g-2">
+            <div class="col-6 col-md-3">
+                <button type="button" class="btn btn-outline-success w-100 btn-sm fw-700"
+                        onclick="document.querySelector('[name=totalOvers]').value=20">
+                    T20 (20 overs)
+                </button>
+            </div>
+            <div class="col-6 col-md-3">
+                <button type="button" class="btn btn-outline-primary w-100 btn-sm fw-700"
+                        onclick="document.querySelector('[name=totalOvers]').value=50">
+                    ODI (50 overs)
+                </button>
+            </div>
+            <div class="col-6 col-md-3">
+                <button type="button" class="btn btn-outline-secondary w-100 btn-sm fw-700"
+                        onclick="document.querySelector('[name=totalOvers]').value=10">
+                    T10 (10 overs)
+                </button>
+            </div>
+            <div class="col-6 col-md-3">
+                <button type="button" class="btn btn-outline-warning w-100 btn-sm fw-700"
+                        onclick="document.querySelector('[name=totalOvers]').value=5">
+                    5-over Blast
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+                    <div class="d-flex justify-content-between">
+                        <a th:href="@{/matches}" class="btn btn-outline-secondary px-4 fw-700">
+                            Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success px-5 fw-700"
+                                style="background:linear-gradient(135deg,#1a7a4a,#0d4f2e);border:none;">
+                            <i class="bi bi-play-circle me-2"></i>Create & Start Match
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+</div><div th:replace="~{fragments/layout :: footer}"></div>
+
+<div th:replace="~{fragments/layout :: scripts}"></div>
+<script>
+    const t1 = document.getElementById('team1Select');
+    const t2 = document.getElementById('team2Select');
+    const tossSelect = document.getElementById('tossWinnerSelect');
+
+    function handleTeamSelection() {
+        const val1 = t1.value;
+        const val2 = t2.value;
+
+        // 1. Cross-disable selected teams in the dropdowns
+        // Disable Team 1's choice in Team 2's dropdown
+        Array.from(t2.options).forEach(opt => {
+            if (opt.value !== "") opt.disabled = (opt.value === val1);
+        });
+
+        // Disable Team 2's choice in Team 1's dropdown
+        Array.from(t1.options).forEach(opt => {
+            if (opt.value !== "") opt.disabled = (opt.value === val2);
+        });
+
+        // 2. Double-check validation (fallback)
+        if (val1 && val2 && val1 === val2) {
+            t2.setCustomValidity('Team 2 must be different from Team 1');
+        } else {
+            t2.setCustomValidity('');
+        }
+
+        // 3. Update Toss Winner dropdown based on selected teams
+        const currentTossSelection = tossSelect.value;
+        tossSelect.innerHTML = '<option value="">-- Select Toss Winner --</option>';
+
+        if (val1) {
+            const opt1 = document.createElement('option');
+            opt1.value = val1;
+            opt1.text = t1.options[t1.selectedIndex].text;
+            tossSelect.add(opt1);
+        }
+
+        if (val2 && val2 !== val1) {
+            const opt2 = document.createElement('option');
+            opt2.value = val2;
+            opt2.text = t2.options[t2.selectedIndex].text;
+            tossSelect.add(opt2);
+        }
+
+        // Restore previously selected toss winner if still valid
+        if (currentTossSelection) {
+            tossSelect.value = currentTossSelection;
+        }
+    }
+
+    // Listen for changes on both dropdowns
+    t1.addEventListener('change', handleTeamSelection);
+    t2.addEventListener('change', handleTeamSelection);
+</script>
+</body>
+</html>
